@@ -4,6 +4,10 @@ A breathwork, breath-hold and meditation app for one person, on an iPhone's Home
 
 It works offline and keeps everything on the device: no accounts, no analytics, no server.
 
+**Live:** https://marloche.github.io/Meditation-Monkey/
+
+On the iPhone: open it in Safari, then Share > Add to Home Screen. Needs iOS 18.4 or later so the screen stays awake.
+
 ## Safety
 
 Breath holding can cause a blackout with no warning. Sit or lie down, never in or near water, never while driving. The app shows this on the first run and before every hold session. This is a personal project, not medical advice.
@@ -27,6 +31,8 @@ Rules built into the code, each with a test:
 | `npm run build` | Type check, then build into `dist/` |
 | `npm run preview` | Serve the build, with offline support |
 | `npm run icons` | Redraw the app icons (needs Chrome, and only after changing the monk) |
+
+Every push to `main` runs the tests, builds, and deploys to GitHub Pages (`.github/workflows/pages.yml`).
 
 ## Where things are
 
