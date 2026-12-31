@@ -2,7 +2,7 @@
 import { BREATH, INHALE, type Step } from '../engine/plan';
 import type { Session } from '../engine/session';
 
-export type Sound = 'ready' | 'rest' | 'soon' | 'in' | 'out' | 'full' | 'empty' | 'fastIn' | 'fastOut' | 'bell' | 'close' | 'tick';
+export type Sound = 'ready' | 'rest' | 'soon' | 'in' | 'out' | 'full' | 'empty' | 'hum' | 'fastIn' | 'fastOut' | 'bell' | 'close' | 'tick';
 
 export interface Cue {
   /** Seconds after the step starts. */
@@ -10,6 +10,8 @@ export interface Cue {
   sound: Sound;
   /** Seconds the sound lasts, for the ones that follow a breath. */
   len?: number;
+  /** Loudness, 0 to 1. */
+  vol?: number;
 }
 
 export function cuesFor(step: Step, last = false): Cue[] {
@@ -29,7 +31,9 @@ export function cuesFor(step: Step, last = false): Cue[] {
       break;
     case 'in':
     case 'out':
-      cues.push({ at: 0, sound: step.kind, len: sec });
+    case 'hum':
+      cues.push({ at: 0, sound: step.kind, len: sec, ...(step.vol === undefined ? {} : { vol: step.vol }) });
+      if (step.slower) cues.push({ at: 0, sound: 'ready' });
       break;
     case 'full':
     case 'best':

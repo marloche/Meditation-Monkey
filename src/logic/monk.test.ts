@@ -13,7 +13,8 @@ describe('what he suggests', () => {
   });
   it('then follows what you last did at this time of day', () => {
     const log = [entry('sit', '2026-12-29T20:30'), entry('box', '2026-12-28T19:00'), entry('p478', '2026-12-31T08:00')];
-    expect(suggest(log, evening)).toBe('sit');
+    expect(suggest(log, evening)).toBe('deep'); // the silent sit became the deep sit
+    for (const p of ['hum', 'spiral', 'deep'] as const) expect(suggest([entry(p, '2026-12-30T20:30'), ...log], evening)).toBe(p);
   });
   it('never suggests a hold', () => {
     const log = (['best', 'co2', 'o2', 'power', 'own'] as const).map((p) => entry(p, '2026-12-30T20:00', { holds: [60], hold: 120 }));
@@ -24,7 +25,7 @@ describe('what he suggests', () => {
 describe('what he says', () => {
   it('asks one short question', () => {
     expect(greeting([], evening, 'long', 3)).toBe('Hi, good to meet you. Three slow minutes?');
-    expect(greeting([entry('box', '2026-12-30T08:00')], evening, 'sit', 1)).toBe('Good evening. One quiet minute?');
+    expect(greeting([entry('box', '2026-12-30T08:00')], evening, 'deep', 15)).toBe('Good evening. Fifteen deep minutes?');
     expect(greeting([entry('box', '2026-12-31T08:00')], evening, 'box', 10)).toBe('Welcome back. Ten steady minutes?');
   });
   it('sounds the same after a long break', () => {

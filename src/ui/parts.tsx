@@ -29,6 +29,7 @@ const ICONS = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   pause: '<path d="M9 5v14M15 5v14"/>',
   back: '<path d="M15 5l-7 7l7 7"/>',
+  next: '<path d="M9 5l7 7l-7 7"/>',
 };
 export const Icon = ({ name }: { name: keyof typeof ICONS }) => (
   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...raw(ICONS[name])} />

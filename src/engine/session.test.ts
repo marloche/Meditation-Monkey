@@ -36,6 +36,28 @@ describe('phase order', () => {
     expect(kinds(buildPlan('p478', DEFAULTS, null).steps).slice(1, 5)).toEqual(['in', 'full', 'out', 'in']);
     expect(kinds(buildPlan('long', DEFAULTS, null).steps).slice(1, 4)).toEqual(['in', 'out', 'in']);
   });
+  it('spiral: 6 breaths of 2-3, 6 of 3-5, then 5-8 until the end, and never a hold', () => {
+    const p = buildPlan('spiral', DEFAULTS, null);
+    const breaths = p.steps.filter((s) => s.kind === 'in').map((s) => [s.sec, p.steps.find((x) => x.kind === 'out' && x.round === s.round)!.sec]);
+    expect(breaths).toEqual([...Array(6).fill([2, 3]), ...Array(6).fill([3, 5]), ...Array(8).fill([5, 8])]);
+    expect(new Set(kinds(p.steps))).toEqual(new Set(['ready', 'in', 'out']));
+  });
+  it('deep sit: guided breathing first, shorter in a short sit, then quiet to the end', () => {
+    for (const [minutes, settle] of [[1, 0], [3, 1], [5, 2], [10, 3], [15, 3], [60, 3]]) {
+      const p = buildPlan('deep', { ...DEFAULTS, minutes: { ...DEFAULTS.minutes, deep: minutes } }, null);
+      expect(p.settle).toBe(settle);
+      expect(p.steps.at(-1)).toMatchObject({ kind: 'sit', sec: (minutes - settle) * 60 });
+      expect(totalSeconds(p.steps)).toBe(5 + minutes * 60);
+    }
+  });
+  it('the new calm practices last about as long as they say, at any length', () => {
+    for (const k of ['hum', 'spiral', 'deep'] as const)
+      for (const m of [1, 3, 5, 10, 15, 20, 30, 60]) {
+        const p = buildPlan(k, { ...DEFAULTS, minutes: { ...DEFAULTS.minutes, [k]: m } }, null);
+        expect(p.holds).toBe(false);
+        expect(Math.abs(totalSeconds(p.steps) - 5 - m * 60)).toBeLessThanOrEqual(7);
+      }
+  });
   it('CO2 table: easy breathing, 8 holds with rests between, recovery', () => {
     const p = buildPlan('co2', DEFAULTS, 120);
     expect(kinds(p.steps)).toEqual(['ease', 'full', ...Array(7).fill(['rest', 'full']).flat(), 'recover']);
@@ -168,11 +190,12 @@ describe('interrupted holds', () => {
     expect(s.holds).toHaveLength(3);
     expect(step(s).kind).toBe('recover');
   });
-  it('a calm pattern restarts its round, a sit carries on, a rest keeps at least 15 s', () => {
+  it('a calm pattern restarts its round, a deep sit carries on, a rest keeps at least 15 s', () => {
     let [s, t] = until(start(buildPlan('box', DEFAULTS, null), T0), 'out', 2, T0);
     s = act(s, 'pause', t + 1000);
     expect(step(s)).toMatchObject({ kind: 'in', round: 2 });
-    s = act(run(start(buildPlan('sit', DEFAULTS, null), T0), T0, T0 + 90_000), 'pause', T0 + 90_000);
+    [s, t] = until(start(buildPlan('deep', DEFAULTS, null), T0), 'sit', 16, T0);
+    s = act(run(s, t, t + 90_000), 'pause', t + 90_000);
     expect(s.elapsed).toBe(90_000);
     [s, t] = until(start(buildPlan('co2', DEFAULTS, 120), T0), 'rest', 8, T0);
     s = act(run(s, t, t + 28_000), 'pause', t + 28_000);

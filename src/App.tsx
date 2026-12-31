@@ -8,6 +8,7 @@ import { Player } from './player/Player';
 import { go, swap, useRoute } from './router';
 import { Before, type HoldPractice } from './screens/Before';
 import { Done } from './screens/Done';
+import { Holds } from './screens/Holds';
 import { Home } from './screens/Home';
 import { Log, LogDetail, Missing } from './screens/Log';
 import { More } from './screens/More';
@@ -59,6 +60,8 @@ export function App() {
         break;
       case 'more':
         return <More state={state} best={best?.hold ?? null} now={now} />;
+      case 'holds':
+        return <Holds state={state} best={best?.hold ?? null} now={now} />;
       case 'done':
         return entry ? <Done entry={entry} days={days} fresh={isFirstToday(entry, log)} /> : <Missing />;
       case 'log':

@@ -30,7 +30,7 @@ export function Player({ moving }: { moving: boolean }) {
       const now = live.get();
       if (!now) return;
       const t = Date.now();
-      for (const c of dueCues(now, t, LOOKAHEAD_MS, played)) if (sounds.play(c.sound, c.when, c.len)) played.add(c.key);
+      for (const c of dueCues(now, t, LOOKAHEAD_MS, played)) if (sounds.play(c.sound, c.when, c.len, c.vol)) played.add(c.key);
     };
     const paint = () => {
       const now = live.get();
@@ -70,9 +70,12 @@ export function Player({ moving }: { moving: boolean }) {
   const size = shown.num.length > 4 ? 'l5' : shown.num.length > 3 ? 'l4' : '';
   // Only worth saying before the first hold, while there is time to change it.
   const warn = wake === 'refused' && (s.steps[s.i].kind === 'ease' || s.steps[s.i].kind === 'ready');
+  const lock = 'Your screen may lock. Set Auto-Lock to Never.';
+  // A deep sit opens with its own safety line, so there the warning takes the other line.
+  const [label, hint] = !warn ? [shown.label, shown.hint] : practice === 'deep' ? [lock, shown.hint] : [shown.label, lock];
 
   return (
-    <div className="player">
+    <div className={`player ${shown.dusk ? 'dusk' : ''} ${moving ? 'moves' : ''}`}>
       <div inert={paused} style={{ position: 'absolute', inset: 0 }}>
         <div className="stage">
           <svg ref={svg} viewBox="0 0 375 812" aria-hidden="true" />
@@ -83,8 +86,8 @@ export function Player({ moving }: { moving: boolean }) {
             <div className={`num ${size}`}>{shown.num}</div>
           </div>
           <div className="low">
-            {shown.label}
-            <small>{warn ? 'Your screen may lock. Set Auto-Lock to Never.' : shown.hint}</small>
+            {label}
+            <small>{hint}</small>
           </div>
         </div>
         <div className="top">

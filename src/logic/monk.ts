@@ -1,5 +1,5 @@
 // What the monk says and what his beads show. He only ever suggests calm practices: holds wait to be picked.
-import type { CalmTimed, LogEntry, Practice } from '../types';
+import { DEFAULTS, type CalmTimed, type LogEntry, type Practice } from '../types';
 
 const DAY = 86_400_000;
 export const STRING = 17; // beads on his necklace
@@ -12,22 +12,23 @@ export function partOfDay(at: number): Part {
 
 const FIRST: Record<Part, CalmTimed> = { morning: 'box', day: 'long', evening: 'long', night: 'p478' };
 const HELLO: Record<Part, string> = { morning: 'Good morning.', day: 'Hello.', evening: 'Good evening.', night: 'Still up?' };
-const isCalm = (p: Practice): p is CalmTimed => p === 'box' || p === 'p478' || p === 'long' || p === 'sit';
+/** What to offer after this practice, or null if it isn't a calm one with a set length. */
+const calmOf = (p: Practice): CalmTimed | null => (p === 'sit' ? 'deep' : p in DEFAULTS.minutes ? (p as CalmTimed) : null);
 const day = (at: number) => new Date(at).toDateString();
 
 /** The calm practice you last did at this time of day, or a fixed one while there is nothing to go by. */
 export function suggest(log: LogEntry[], now: number): CalmTimed {
   let last: LogEntry | null = null;
   for (const e of log) {
-    if (isCalm(e.practice) && now - e.at < 30 * DAY && partOfDay(e.at) === partOfDay(now) && (!last || e.at > last.at)) last = e;
+    if (calmOf(e.practice) && now - e.at < 30 * DAY && partOfDay(e.at) === partOfDay(now) && (!last || e.at > last.at)) last = e;
   }
-  return last ? (last.practice as CalmTimed) : FIRST[partOfDay(now)];
+  return (last && calmOf(last.practice)) ?? FIRST[partOfDay(now)];
 }
 
 const WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
 const word = (n: number) => WORDS[n] ?? { 30: 'thirty', 40: 'forty', 45: 'forty-five', 50: 'fifty', 60: 'sixty' }[n] ?? String(n);
 const up = (s: string) => s[0].toUpperCase() + s.slice(1);
-const KIND: Partial<Record<Practice, string>> = { long: 'slow', box: 'steady', sit: 'quiet', p478: 'soft' };
+const KIND: Partial<Record<Practice, string>> = { long: 'slow', box: 'steady', p478: 'soft', hum: 'humming', spiral: 'curly', deep: 'deep', sit: 'quiet' };
 
 function stretch(p: Practice, minutes: number): string {
   const kind = KIND[p] ? `${KIND[p]} ` : '';

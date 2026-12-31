@@ -1,5 +1,5 @@
 // What the player shows for a moment in a session. Pure: same session, same time, same picture.
-import { BREATH, BREATHS, INHALE } from '../engine/plan';
+import { BREATH, BREATHS, INHALE, SPIRAL } from '../engine/plan';
 import type { Session } from '../engine/session';
 import { mmss, short } from '../logic/format';
 import type { Mood, Scene, Tone, Units } from '../ui/art';
@@ -37,6 +37,8 @@ export function view(s: Session, now: number, moving: boolean): View {
   let mood: Mood = 'calm';
   let level = 0.45;
   let beads: Tone[] = [];
+  let tail: number | null = null;
+  let bee: number | null = null;
 
   const breathIn = (at: number, len: number) => {
     word = 'In';
@@ -45,11 +47,12 @@ export function view(s: Session, now: number, moving: boolean): View {
   };
 
   // Calm patterns count minutes, everything else counts holds or rounds.
-  if (!s.plan.holds && practice !== 'sit') {
+  if (!s.plan.holds && step.kind !== 'sit') {
     const before = s.steps.slice(0, s.i).reduce((t, x) => t + (x.kind === 'ready' ? 0 : x.sec!), 0);
-    const n = Math.min(s.plan.minutes, Math.floor((before + (step.kind === 'ready' ? 0 : e)) / 60) + 1);
-    label = `Minute ${n} of ${s.plan.minutes}`;
-    units = s.plan.minutes <= 10 ? { n: s.plan.minutes, past: n - 1, now: true } : null;
+    const minutes = s.plan.settle ?? s.plan.minutes;
+    const n = Math.min(minutes, Math.floor((before + (step.kind === 'ready' ? 0 : e)) / 60) + 1);
+    label = practice === 'deep' ? `Settling in, minute ${n} of ${minutes}` : `Minute ${n} of ${minutes}`;
+    units = minutes <= 10 ? { n: minutes, past: n - 1, now: true } : null;
   } else if (s.plan.holds && practice !== 'best') {
     label = tables ? `Hold ${step.round} of ${rounds}` : `Round ${step.round} of ${rounds}`;
   }
@@ -91,10 +94,12 @@ export function view(s: Session, now: number, moving: boolean): View {
       breathIn(e, total);
       break;
     case 'out':
-      word = 'Out';
-      mood = 'out';
+    case 'hum':
+      word = step.kind === 'hum' ? 'Hum' : 'Out';
+      mood = step.kind;
       level = moving ? 1 - smooth(e / total) : 0.5;
-      beads = fill(24, Math.round(24 * part(e, total)), 'off', 'on');
+      beads = fill(24, Math.round(24 * part(e, total)), step.kind === 'hum' ? 'gold' : 'off', 'on');
+      if (step.kind === 'hum') bee = part(e, total);
       break;
     case 'full':
     case 'empty': {
@@ -122,11 +127,12 @@ export function view(s: Session, now: number, moving: boolean): View {
       break;
     }
     case 'sit': {
-      word = 'Sit';
-      num = mmss(left);
-      beads = fill(24, Math.round(24 * part(e, total)), 'gold', 'on');
-      const next = Math.min(total, (Math.floor(sec / step.bell!) + 1) * step.bell!) - sec;
-      label = `Next bell in ${mmss(next)}`;
+      const minutes = Math.ceil(left / 60);
+      word = 'Watch';
+      num = String(minutes);
+      label = minutes === 1 ? 'minute left' : 'minutes left';
+      hint = 'Lost? Come back to the next breath.';
+      beads = fill(24, Math.round(24 * part(e, total)), 'gold', 'off');
       break;
     }
     case 'best': {
@@ -144,5 +150,28 @@ export function view(s: Session, now: number, moving: boolean): View {
       break;
     }
   }
-  return { word, num, label, hint, tap, mood, level, beads, units };
+
+  if (practice === 'hum') {
+    bee ??= 0; // it waits at the top until the hum starts
+    if (step.kind !== 'ready') hint = step.kind === 'in' ? 'Through your nose' : 'Lips closed, low and easy';
+  }
+  if (practice === 'deep' && step.kind === 'ready') {
+    label = `${s.plan.minutes} minute${s.plan.minutes === 1 ? '' : 's'}`;
+    hint = 'Feels bad? Open your eyes and stop.';
+    units = null;
+  } else if (practice === 'deep' && step.kind !== 'sit') hint = 'Then I go quiet and you just watch';
+  if (practice === 'spiral') {
+    const i = step.kind === 'ready' ? s.i + 1 : step.kind === 'out' ? s.i - 1 : s.i;
+    const [a, b, next] = s.steps.slice(i, i + 3).map((x) => x.sec!);
+    const turn = SPIRAL.findIndex(([x]) => x === a);
+    label = `In ${a}, out ${b}`;
+    units = { n: SPIRAL.length, past: turn, now: true };
+    // One bead a second, so the ring grows as the breaths do.
+    const lit = step.kind === 'ready' ? 0 : (step.kind === 'in' ? 0 : a) + sec + 1;
+    beads = Array.from({ length: a + b }, (_, k) => (k >= lit ? 'off' : k < a ? 'on' : 'gold'));
+    tail = step.kind === 'ready' ? 0 : moving ? level : step.kind === 'in' ? 0.85 : 0.25;
+    if (step.kind !== 'ready') hint = turn === SPIRAL.length - 1 ? 'Stay with this one' : next > a ? 'Slower after this breath' : '';
+  }
+  const watching = step.kind === 'sit';
+  return { word, num, label, hint, tap, mood, level, beads, units, tail, bee: bee === null ? null : { at: bee, flap: moving && bee > 0 ? Math.abs(Math.sin(e * 30)) : 0 }, flies: watching ? (moving ? e : 60) : null, dusk: watching };
 }

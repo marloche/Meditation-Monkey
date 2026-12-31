@@ -2,7 +2,9 @@
 
 A breathwork, breath-hold and meditation app for one person, on an iPhone's Home Screen. Sound leads each session, so it works with closed eyes. A monkey monk breathes along on screen.
 
-Home makes one suggestion that starts in one tap. He picks it from the time of day and what was last done at that hour, and he only ever suggests calm practices. Holds wait on their own button, and everything else is under "Something else". Each day with any practice lights one bead on his string. Length and holds make no difference, and a lit bead never goes dark.
+Calm practices: long exhale, box breathing, 4-7-8, a humming breath, a slow spiral (in 2, out 3, then 3 and 5, then 5 and 8), a deep sit (3 guided minutes, then quiet with bells) and one pattern of your own.
+
+Home makes one suggestion that starts in one tap. He picks it from the time of day and what was last done at that hour, and he only ever suggests calm practices. Holds wait on their own button, and everything else is under "Something else", with the four hold practices behind one row. Each day with any practice lights one bead on his string. Length and holds make no difference, and a lit bead never goes dark.
 
 It works offline and keeps everything on the device: no accounts, no analytics, no server.
 

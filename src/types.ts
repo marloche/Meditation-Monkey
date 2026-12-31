@@ -2,8 +2,8 @@ import type { Pattern } from './logic/rules';
 
 export const PRACTICES = ['box', 'p478', 'long', 'hum', 'spiral', 'deep', 'sit', 'best', 'co2', 'o2', 'power', 'own'] as const;
 export type Practice = (typeof PRACTICES)[number];
-/** What can be started. The log and backups know more names, so they stay readable when a practice comes or goes. */
-export type Offered = Exclude<Practice, 'hum' | 'spiral' | 'deep'>;
+/** The silent sit became the deep sit. Old sessions keep their name, but no new ones start. */
+export type Offered = Exclude<Practice, 'sit'>;
 
 export const NAMES: Record<Practice, string> = {
   box: 'Box breathing',
@@ -35,7 +35,7 @@ export interface LogEntry {
   name?: string;
 }
 
-export type CalmTimed = 'box' | 'p478' | 'long' | 'sit';
+export type CalmTimed = 'box' | 'p478' | 'long' | 'hum' | 'spiral' | 'deep';
 
 export interface OwnPattern {
   name: string;
@@ -51,7 +51,7 @@ export interface Settings {
   /** Longest power round hold in seconds. */
   cap: number;
   minutes: Record<CalmTimed, number>;
-  /** Minutes between bells in a silent sit. */
+  /** Minutes between bells in a deep sit. */
   bell: number;
   own: OwnPattern;
 }
@@ -61,7 +61,7 @@ export const DEFAULTS: Settings = {
   guide: 'auto',
   color: 'auto',
   cap: 30,
-  minutes: { box: 5, p478: 3, long: 3, sit: 10 },
+  minutes: { box: 5, p478: 3, long: 3, hum: 3, spiral: 3, deep: 15 },
   bell: 5,
   own: { name: '', steps: [4, 4, 8, 0], rounds: 12, saved: false },
 };

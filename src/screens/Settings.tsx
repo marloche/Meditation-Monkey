@@ -82,7 +82,7 @@ export function Settings({ state, sessions, now }: { state: State; sessions: num
             <Segments label="Colors" value={s.color} onChange={(color) => void changeSettings({ color })} options={[['auto', 'Like phone'], ['dark', 'Dark'], ['light', 'Light']]} />
           </div>
           <div className="patch och row" style={{ paddingBlock: 10 }}>
-            <p className="big">Bell in a silent sit</p>
+            <p className="big">Bell in a deep sit</p>
             <Stepper label="Minutes between bells" text={`${s.bell} min`} next={(d) => bump(s.bell, d, 1, 30, 5)} onChange={(bell) => void changeSettings({ bell })} />
           </div>
           <div className="patch brick row" style={{ paddingBlock: 10 }}>

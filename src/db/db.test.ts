@@ -11,7 +11,8 @@ const LOG: LogEntry[] = [
   { id: 'a', practice: 'best', at: 1000, secs: 300, hold: 120, urge: 70 },
   { id: 'b', practice: 'co2', at: 2000, secs: 1185, holds: [60, 60, 48] },
   { id: 'c', practice: 'own', at: 3000, secs: 190, name: 'Evening' },
-  { id: 'd', practice: 'deep', at: 4000, secs: 900 },
+  { id: 'd', practice: 'sit', at: 4000, secs: 600 }, // from before the deep sit
+  { id: 'e', practice: 'deep', at: 5000, secs: 900 },
 ];
 
 beforeEach(async () => {
@@ -71,6 +72,11 @@ describe('what gets logged', () => {
     expect(toEntry(reduce(play('box', 20_000), { type: 'end', now: T + 20_000 }), 'x')).toBeNull();
     expect(toEntry(reduce(play('box', 90_000), { type: 'end', now: T + 90_000 }), 'x')).toMatchObject({ secs: 90 });
   });
+});
+
+it('settings saved before the new practices keep their values and get the new lengths', () => {
+  const old = { minutes: { box: 10, p478: 3, long: 5, sit: 20 }, cap: 45 };
+  expect(readSettings(old)).toMatchObject({ cap: 45, minutes: { box: 10, long: 5, hum: 3, spiral: 3, deep: 15 } });
 });
 
 it('power round holds can never be set over 60 s', () => {

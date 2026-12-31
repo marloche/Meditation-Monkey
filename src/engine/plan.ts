@@ -2,7 +2,7 @@
 import { co2Table, isLongHold, o2Table, type Pattern, type Round } from '../logic/rules';
 import type { Offered, Practice, Settings } from '../types';
 
-export type Kind = 'ready' | 'ease' | 'rest' | 'in' | 'full' | 'out' | 'empty' | 'fast' | 'sit' | 'best' | 'recover';
+export type Kind = 'ready' | 'ease' | 'rest' | 'in' | 'full' | 'out' | 'empty' | 'hum' | 'fast' | 'sit' | 'best' | 'recover';
 
 export interface Step {
   kind: Kind;
@@ -16,6 +16,10 @@ export interface Step {
   inhale?: boolean;
   /** Seconds between bells. */
   bell?: number;
+  /** Loudness of the breath sound, 0 to 1. Left out means full. */
+  vol?: number;
+  /** The breaths get longer from here, so a soft bowl says so. */
+  slower?: boolean;
 }
 
 export interface Plan {
@@ -26,6 +30,8 @@ export interface Plan {
   holds: boolean;
   /** What the timer shows as "minute 2 of 5". */
   minutes: number;
+  /** Deep sit only: minutes of guided breathing before the quiet part. */
+  settle?: number;
   name?: string;
 }
 
@@ -40,7 +46,10 @@ export const POWER_FULL_HOLD = 15;
 export const OWN_REST = 75;
 export const OWN_LONG_ROUNDS = 8;
 
-export const CALM: Record<'box' | 'p478' | 'long', Pattern> = { box: [4, 4, 4, 4], p478: [4, 7, 8, 0], long: [4, 0, 8, 0] };
+/** Slow spiral: seconds in and out. The last pair runs until the end. */
+export const SPIRAL: [number, number][] = [[2, 3], [3, 5], [5, 8]];
+
+export const CALM: Record<'box' | 'p478' | 'long' | 'hum', Pattern> = { box: [4, 4, 4, 4], p478: [4, 7, 8, 0], long: [4, 0, 8, 0], hum: [4, 0, 8, 0] };
 const KINDS: Kind[] = ['in', 'full', 'out', 'empty'];
 
 const sum = (p: number[]) => p.reduce((a, b) => a + b, 0);
@@ -60,6 +69,28 @@ function table(rows: Round[]): Step[] {
 function finish(practice: Practice, steps: Step[], rounds: number, holds: boolean, name?: string): Plan {
   if (holds) steps = [...steps, { kind: 'recover', sec: RECOVER, round: rounds + 1 }];
   return { practice, steps, rounds, holds, minutes: Math.max(1, Math.round(totalSeconds(steps) / 60)), ...(name ? { name } : {}) };
+}
+
+/** Guided long exhales that fade out, then a silent sit with bells. */
+function deepSteps(minutes: number, bell: number): Pick<Plan, 'steps' | 'settle'> {
+  const settle = Math.min(3, Math.floor(minutes * 0.4));
+  const breaths = (settle * 60) / sum(CALM.long);
+  const guided = Array.from({ length: breaths }, (_, i) => {
+    const left = breaths - i;
+    return patternSteps(CALM.long, i + 1).map((s) => (left < 6 ? { ...s, vol: left / 6 } : s));
+  }).flat();
+  return { settle, steps: [...guided, { kind: 'sit', sec: (minutes - settle) * 60, round: breaths + 1, bell: bell * 60 }] };
+}
+
+function spiralSteps(minutes: number): Step[] {
+  const turn = minutes < 3 ? 3 : 6; // breaths before it slows down
+  const early = SPIRAL.slice(0, -1).flatMap((p) => Array<[number, number]>(turn).fill(p));
+  const last = SPIRAL[SPIRAL.length - 1];
+  const breaths = [...early, ...Array<[number, number]>(Math.max(1, Math.round((minutes * 60 - sum(early.flat())) / sum(last)))).fill(last)];
+  return breaths.flatMap(([a, b], i): Step[] => [
+    { kind: 'in', sec: a, round: i + 1, ...(i > 0 && a > breaths[i - 1][0] ? { slower: true } : {}) },
+    { kind: 'out', sec: b, round: i + 1 },
+  ]);
 }
 
 export function buildPlan(practice: Offered, settings: Settings, best: number | null): Plan {
@@ -84,10 +115,6 @@ export function buildPlan(practice: Offered, settings: Settings, best: number | 
     }
     return finish(practice, steps, POWER_ROUNDS, true);
   }
-  if (practice === 'sit') {
-    const minutes = settings.minutes.sit;
-    return { practice, steps: [{ kind: 'sit', sec: minutes * 60, round: 1, bell: settings.bell * 60 }], rounds: 1, holds: false, minutes };
-  }
   if (practice === 'own') {
     const { steps: p, rounds: wanted, name } = settings.own;
     if (!isLongHold(p)) {
@@ -102,11 +129,17 @@ export function buildPlan(practice: Offered, settings: Settings, best: number | 
     ]).flat();
     return finish(practice, steps, rounds, true, name);
   }
-  const p = CALM[practice];
   const minutes = settings.minutes[practice];
+  const calm = (steps: Step[], more?: Partial<Plan>): Plan => ({ practice, rounds: steps[steps.length - 1].round, holds: false, minutes, ...more, steps: [{ kind: 'ready', sec: 5, round: 0 }, ...steps] });
+  if (practice === 'spiral') return calm(spiralSteps(minutes));
+  if (practice === 'deep') {
+    const { steps, settle } = deepSteps(minutes, settings.bell);
+    return calm(steps, { settle });
+  }
+  const p = CALM[practice];
   const rounds = Math.max(1, Math.round((minutes * 60) / sum(p)));
   const steps = Array.from({ length: rounds }, (_, i) => patternSteps(p, i + 1)).flat();
-  return { practice, steps: [{ kind: 'ready', sec: 5, round: 0 }, ...steps], rounds, holds: false, minutes };
+  return calm(practice === 'hum' ? steps.map((s) => (s.kind === 'out' ? { ...s, kind: 'hum' } : s)) : steps);
 }
 
 /** Minutes shown on Home and before starting. A best-hold test counts as a 2 minute hold. */

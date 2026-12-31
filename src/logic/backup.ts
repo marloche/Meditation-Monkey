@@ -58,7 +58,9 @@ export function readSettings(v: unknown): Settings {
       box: int(m.box, 1, 60, DEFAULTS.minutes.box),
       p478: int(m.p478, 1, 60, DEFAULTS.minutes.p478),
       long: int(m.long, 1, 60, DEFAULTS.minutes.long),
-      sit: int(m.sit, 1, 60, DEFAULTS.minutes.sit),
+      hum: int(m.hum, 1, 60, DEFAULTS.minutes.hum),
+      spiral: int(m.spiral, 1, 60, DEFAULTS.minutes.spiral),
+      deep: int(m.deep, 1, 60, DEFAULTS.minutes.deep),
     },
     bell: int(s.bell, 1, 60, DEFAULTS.bell),
     own: goodPattern

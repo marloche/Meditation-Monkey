@@ -67,6 +67,41 @@ function glide(ctx: Ctx, to: AudioNode, t: number, len: number, from: number, de
   return v;
 }
 
+/** A low, steady drone to hum along with. The overtones carry it on a small phone speaker. */
+function drone(ctx: Ctx, to: AudioNode, t: number, len: number, freq: number): Voice {
+  const v = voice(ctx, to, t + len);
+  const low = ctx.createBiquadFilter();
+  low.type = 'lowpass';
+  low.frequency.value = 1100;
+  const g = ctx.createGain();
+  const peak = 0.12;
+  g.gain.setValueAtTime(FLOOR, t);
+  g.gain.linearRampToValueAtTime(peak, t + Math.min(0.6, len * 0.3));
+  g.gain.setValueAtTime(peak, t + len * 0.75);
+  g.gain.linearRampToValueAtTime(FLOOR, t + len);
+  const buzz = ctx.createGain(); // a slow flutter, so it sounds like a bee and not a machine
+  const flutter = ctx.createOscillator();
+  const depth = ctx.createGain();
+  flutter.frequency.value = 5.5;
+  depth.gain.value = 0.14;
+  flutter.connect(depth).connect(buzz.gain);
+  low.connect(buzz).connect(g).connect(v.out);
+  const tones = ([[1, 'triangle', 0.9], [1.004, 'sawtooth', 0.5], [2, 'sine', 0.7], [3.003, 'sine', 0.45], [4, 'sine', 0.3]] as const).map(([ratio, type, level]) => {
+    const osc = ctx.createOscillator();
+    const mix = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq * ratio;
+    mix.gain.value = level;
+    osc.connect(mix).connect(low);
+    return osc;
+  });
+  for (const osc of [...tones, flutter]) {
+    osc.start(t);
+    osc.stop(t + len + 0.05);
+  }
+  return v;
+}
+
 let noise: AudioBuffer | null = null;
 /** A breathy whoosh for fast breathing. */
 function whoosh(ctx: Ctx, to: AudioNode, t: number, len: number, from: number, dest: number): Voice {
@@ -101,6 +136,8 @@ export function build(ctx: Ctx, to: AudioNode, sound: Sound, t: number, len = 4)
       return [glide(ctx, to, t, len, 294, 440)];
     case 'out':
       return [glide(ctx, to, t, len, 440, 294)];
+    case 'hum':
+      return [drone(ctx, to, t, len, 147)];
     case 'full':
       return [bowl(ctx, to, t, 587, 0.2, 2.6)];
     case 'empty':
@@ -155,13 +192,15 @@ export class Sounds {
   }
 
   /** False until audio is running, so the caller can try the same sound again. */
-  play(sound: Sound, when = Date.now(), len?: number): boolean {
+  play(sound: Sound, when = Date.now(), len?: number, vol = 1): boolean {
     if (this.muted) return true;
     if (!this.ctx || !this.master || this.ctx.state !== 'running') return false;
     const now = this.ctx.currentTime;
     const t = Math.max(now, now + (when - Date.now()) / 1000);
     this.voices = this.voices.filter((v) => v.end > now);
-    this.voices.push(...build(this.ctx, this.master, sound, t, len));
+    const made = build(this.ctx, this.master, sound, t, len);
+    for (const v of made) v.out.gain.value = vol;
+    this.voices.push(...made);
     return true;
   }
 
