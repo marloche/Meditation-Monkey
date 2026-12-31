@@ -61,22 +61,11 @@ const WIDE: Stalk[] = [[14, 20], [58, 14], [318, 14], [352, 22], [-46, 16], [418
 /** Behind the small headers. Drawn from the top, and the stalks stay clear of the title. */
 export const headerArt = () => grove([[8, 18], [262, 14], [356, 22]], 0, 320, 0, 375, leaf(256, 62, 188) + leaf(254, 64, 150, 0.8) + leaf(270, 58, -24, 0.8));
 
+/** For the app icon. */
 export const HOME_BEADS = Array.from({ length: 17 }, (_, i) => {
   const a = (Math.PI * i) / 16;
   return bead(187.5 - 66 * Math.cos(a), 198 + 42 * Math.sin(a), 6.5, 'var(--bead)');
 }).join('');
-
-/** The monk's head and shoulders on Home. The lantern is lit while today's hold is open. */
-export function homeArt(open: boolean): string {
-  return (
-    grove(WIDE, -80, 264, -140, 515, LEAVES) +
-    `<path d="M346 74L312 80Q300 82 292 78M325 78v22" fill="none" stroke="var(--rope)" stroke-width="3.5" stroke-linecap="round"/>` +
-    lantern(325, 98, 54, 60, 5, open, 6, 1.4) +
-    `<path d="M-6 264Q4 214 92 196Q187 178 283 196Q371 214 381 264Z" fill="var(--robe)"/><path d="M187 264L283 196Q371 214 381 264Z" fill="var(--fur)"/><path d="M96 195L240 264H120L58 206Z" fill="var(--mar)"/>` +
-    at(187.5, 142, 2.05, head(open ? 'awake' : 'calm')) +
-    HOME_BEADS
-  );
-}
 
 /* ---------- the player ---------- */
 
@@ -171,4 +160,29 @@ export function mountScene(svg: SVGSVGElement): (s: Scene) => void {
       b.setAttribute('transform', `translate(${(CX + (rx + 15) * Math.cos(a)).toFixed(1)} ${(CY + (ry + 15) * Math.sin(a)).toFixed(1)})`);
     });
   };
+}
+
+/* ---------- the big monk on Home, Done and before a hold ---------- */
+
+const SHOULDERS = 'M-400 2200V640Q-140 500 -90 440Q-40 320 74 288Q187 262 301 288Q415 320 465 440Q515 500 775 640V2200Z';
+const BEADS = ['var(--bead)', 'var(--bead-gold)', '#8fd0a0', '#ffc45a'];
+/** 0 is unlit. After that a bead changes color every time it is lit again. */
+const beadColor = (times: number) => (times ? BEADS[1 + ((times - 1) % 3)] : BEADS[0]);
+
+/** `lantern` is lit while today's hold is open, or null for no lantern. */
+export function monkArt(mood: Mood, beads: number[], lit: boolean | null): string {
+  const string = beads
+    .map((times, i) => {
+      const a = (Math.PI * i) / (beads.length - 1);
+      return bead(CX - 88 * Math.cos(a), 292 + 54 * Math.sin(a), 8, beadColor(times));
+    })
+    .join('');
+  return (
+    `<defs><pattern id="weave" width="28" height="48" patternUnits="userSpaceOnUse"><path d="${HEMP}" fill="none" stroke="#fff" stroke-width="1.3" opacity=".09"/></pattern></defs>` +
+    grove(WIDE, -200, 520, -140, 515, LEAVES) +
+    (lit === null ? '' : `<path d="M381 112L330 118Q318 120 308 115M338 117v18" fill="none" stroke="var(--rope)" stroke-width="3.5" stroke-linecap="round"/>${lantern(338, 133, 48, 54, 5, lit, 6, 1.4)}`) +
+    `<path d="${SHOULDERS}" fill="var(--saf)"/><path d="${SHOULDERS}" fill="url(#weave)"/><path d="M150 318L301 288Q435 320 515 470V440Z" fill="var(--fur)"/><path d="M78 286L515 410V462L36 304Q56 292 78 286Z" fill="var(--mar)"/>` +
+    at(CX, 205, 2.7, head(mood)) +
+    string
+  );
 }

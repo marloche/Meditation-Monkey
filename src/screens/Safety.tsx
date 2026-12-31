@@ -11,18 +11,18 @@ export function Safety({ again }: { again: boolean }) {
       <div className="scr">
         <Header title="Before you hold your breath" tall back={again ? () => go('settings') : undefined} />
         <div className="bd even">
-          <div className="patch brick hemp">
+          <div className="patch brick">
             <p className="big">You can pass out before you feel the urge to breathe, most of all after fast breathing.</p>
           </div>
-          <div className="patch saf dots">
+          <div className="patch saf">
             <h2 className="disp t18">Sit or lie down</h2>
             <p className="sub">Every time, somewhere a fall can’t hurt you.</p>
           </div>
-          <div className="patch och str">
+          <div className="patch och">
             <h2 className="disp t18">Stay out of water</h2>
             <p className="sub">Not in it or near it. That includes the bath.</p>
           </div>
-          <div className="patch saf chk">
+          <div className="patch saf">
             <h2 className="disp t18">Never while driving</h2>
           </div>
           <div className="patch mar">
@@ -37,7 +37,7 @@ export function Safety({ again }: { again: boolean }) {
     <div className="scr">
       <Header title="See a doctor first if…" tall mood="calm" back={() => setPage(1)} />
       <div className="bd">
-        <div className="patch mar chk grow" style={{ padding: '22px 24px' }}>
+        <div className="patch mar grow" style={{ padding: '22px 24px' }}>
           <p className="big" style={{ marginBottom: 12 }}>
             You have, or ever had:
           </p>

@@ -6,13 +6,13 @@ import { fitPattern, holdCap, holdOpen, isLongHold, patternOk, type Pattern } fr
 import { live } from '../player/live';
 import { go } from '../router';
 import type { OwnPattern } from '../types';
-import { bump, Cta, Header, home, Stepper } from '../ui/parts';
+import { bump, Cta, Header, Stepper } from '../ui/parts';
 
 const ROWS = [
-  ['In', '', 'saf hemp'],
-  ['Hold', 'after breathing in', 'och str'],
-  ['Out', '', 'saf dots'],
-  ['Hold', 'after breathing out', 'och chk'],
+  ['In', '', 'saf'],
+  ['Hold', 'after breathing in', 'och'],
+  ['Out', '', 'saf'],
+  ['Hold', 'after breathing out', 'och'],
 ] as const;
 
 const seconds = (v: number) => (v > 99 ? mmss(v) : `${v} s`);
@@ -38,9 +38,9 @@ export function Own({ state, best, now }: { state: State; best: number | null; n
 
   return (
     <div className="scr">
-      <Header title="My own pattern" back={home} mood="calm" />
+      <Header title="My own pattern" back={() => go('more')} mood="calm" />
       <div className="bd">
-        <div className="patch deep str" style={{ paddingBlock: 13 }}>
+        <div className="patch deep" style={{ paddingBlock: 13 }}>
           <label>
             <span className="big">Name</span>
             <input className="name" value={name} maxLength={40} placeholder="Evening wind-down" autoComplete="off" enterKeyHint="done" onChange={(e) => setOwn({ ...own, name: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
@@ -54,7 +54,7 @@ export function Own({ state, best, now }: { state: State; best: number | null; n
             <Stepper label={`${word} ${rest}`.trim()} text={seconds(steps[i])} next={next(i)} onChange={(v) => setOwn({ ...own, steps: put(steps, i, v) })} />
           </div>
         ))}
-        <div className="patch deep chk row" style={{ paddingBlock: 8 }}>
+        <div className="patch deep row" style={{ paddingBlock: 8 }}>
           <p className="big">Rounds</p>
           <Stepper label="Rounds" text={String(rounds)} next={(d) => bump(rounds, d, 1, mostRounds)} onChange={(v) => setOwn({ ...own, rounds: v })} />
         </div>
@@ -77,7 +77,7 @@ export function Own({ state, best, now }: { state: State; best: number | null; n
           void keep(own.saved);
           live.begin(plan);
         }}
-        second={['Save for later', () => void keep(true).then(() => go())]}
+        second={['Save for later', () => void keep(true).then(() => go('more'))]}
       />
     </div>
   );

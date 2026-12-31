@@ -1,22 +1,24 @@
 import { useEffect } from 'react';
 import { sounds } from './audio/sounds';
 import { allSessions, readState } from './db/db';
-import { countsAsBest, currentBest } from './logic/rules';
+import { daysPracticed, isFirstToday } from './logic/monk';
+import { currentBest } from './logic/rules';
 import { live } from './player/live';
 import { Player } from './player/Player';
 import { go, swap, useRoute } from './router';
-import { Before } from './screens/Before';
+import { Before, type HoldPractice } from './screens/Before';
 import { Done } from './screens/Done';
 import { Home } from './screens/Home';
 import { Log, LogDetail, Missing } from './screens/Log';
+import { More } from './screens/More';
+import { Own } from './screens/Own';
 import { Safety } from './screens/Safety';
 import { Settings } from './screens/Settings';
-import { PRACTICES, type Practice } from './types';
 import { useLive, useMedia, useNow } from './ui/hooks';
 import { UpdateToast } from './ui/UpdateToast';
 
 export function App() {
-  const [page = '', arg = ''] = useRoute();
+  const [page = '', arg = '', from = ''] = useRoute();
   const state = useLive(readState);
   const log = useLive(allSessions);
   const now = useNow();
@@ -48,13 +50,17 @@ export function App() {
     if (page === 'play') return <Player moving={state.settings.guide === 'on' || (state.settings.guide === 'auto' && !phoneStill)} />;
     if (state.safety === null) return <Safety again={false} />;
     const best = currentBest(log, now);
+    const days = daysPracticed(log);
     const entry = log.find((e) => e.id === arg);
     switch (page) {
       case 'before':
-        if (PRACTICES.includes(arg as Practice)) return <Before key={arg} practice={arg as Practice} state={state} best={best} now={now} />;
+        if (arg === 'own') return <Own state={state} best={best?.hold ?? null} now={now} />;
+        if (['best', 'co2', 'o2', 'power'].includes(arg)) return <Before key={arg} practice={arg as HoldPractice} state={state} best={best} days={days} from={from} now={now} />;
         break;
+      case 'more':
+        return <More state={state} best={best?.hold ?? null} now={now} />;
       case 'done':
-        return entry ? <Done entry={entry} /> : <Missing />;
+        return entry ? <Done entry={entry} days={days} fresh={isFirstToday(entry, log)} /> : <Missing />;
       case 'log':
         if (!arg) return <Log log={log} now={now} />;
         return entry ? <LogDetail entry={entry} inUse={best?.at === entry.at} now={now} /> : <Missing />;
@@ -63,7 +69,7 @@ export function App() {
       case 'safety':
         return <Safety again />;
     }
-    return <Home state={state} best={best?.hold ?? null} tested={log.some(countsAsBest)} now={now} />;
+    return <Home state={state} log={log} days={days} best={best?.hold ?? null} now={now} />;
   };
   return (
     <>

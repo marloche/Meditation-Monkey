@@ -6,8 +6,8 @@ import { longDate, minShort, minutes, mmss, shortDate, time } from '../logic/for
 import { go } from '../router';
 import { NAMES, type LogEntry } from '../types';
 import { lantern } from '../ui/art';
-import { Cta, Disp, Header, home, raw, Sheet, Tabs } from '../ui/parts';
-import { Holds, Times } from './Done';
+import { Cta, Disp, Header, home, HoldLanterns, raw, Sheet } from '../ui/parts';
+import { Times } from './Done';
 
 const W = 339;
 const H = 172;
@@ -111,7 +111,7 @@ export function Log({ log, now }: { log: LogEntry[]; now: number }) {
   const points = testPoints(log);
   return (
     <div className="scr">
-      <Header title="Log" />
+      <Header title="Log" back={home} />
       <main className="bd">
         <div className="patch cloth">
           {points.length ? (
@@ -123,8 +123,8 @@ export function Log({ log, now }: { log: LogEntry[]; now: number }) {
             </>
           )}
         </div>
-        {log.map((e, i) => (
-          <button key={e.id} className={`patch ${e.practice === 'best' || e.holds ? (i % 2 ? 'mar chk' : 'brick str') : i % 2 ? 'saf dots' : 'och hemp'}`} style={{ textAlign: 'left', paddingBlock: 13 }} onClick={() => go('log', e.id)}>
+        {log.map((e) => (
+          <button key={e.id} className={`patch ${e.practice === 'best' || e.holds ? 'mar' : 'och'}`} style={{ textAlign: 'left', paddingBlock: 13 }} onClick={() => go('log', e.id)}>
             <span className="row">
               <span className="disp t18">
                 <Disp text={e.name || NAMES[e.practice]} />
@@ -137,19 +137,18 @@ export function Log({ log, now }: { log: LogEntry[]; now: number }) {
           </button>
         ))}
         {!log.length && (
-          <div className="patch mar chk grow" style={{ display: 'grid', placeContent: 'center', justifyItems: 'center', textAlign: 'center', gap: 14 }}>
+          <div className="patch mar grow" style={{ display: 'grid', placeContent: 'center', justifyItems: 'center', textAlign: 'center', gap: 14 }}>
             <svg width="70" height="86" viewBox="0 0 70 86" aria-hidden="true" {...raw(lantern(35, 2, 62, 68, 5, false, 7, 1.4))} />
             <h2 className="disp" style={{ fontSize: '1.24rem' }}>
               No sessions yet
             </h2>
             <p style={{ maxWidth: 250 }}>Finish any practice and it shows up here.</p>
-            <button className="cbtn saf hemp" onClick={home} style={{ padding: '0 26px' }}>
+            <button className="cbtn saf" onClick={home} style={{ padding: '0 26px' }}>
               Pick a practice
             </button>
           </div>
         )}
       </main>
-      <Tabs on="log" />
     </div>
   );
 }
@@ -162,21 +161,32 @@ export function LogDetail({ entry, inUse, now }: { entry: LogEntry; inUse: boole
       <div className="scr" inert={asking}>
         <Header title={entry.name || NAMES[entry.practice]} back={back} mood="calm" />
         <div className="bd">
-          <div className="patch brick hemp">
+          <div className="patch brick">
             <p className="big">{longDate(entry.at, now)}</p>
             <p className="sub">
               {time(entry.at)}, {minutes(entry.secs)}
             </p>
           </div>
-          {entry.practice === 'best' && <Times urge={entry.urge ?? null} hold={entry.hold!} cloth="mar chk" />}
-          {entry.holds && <Holds holds={entry.holds} />}
+          {entry.practice === 'best' && (
+            <div className="patch mar">
+              <Times urge={entry.urge ?? null} hold={entry.hold!} />
+            </div>
+          )}
+          {entry.holds && (
+            <div className="patch mar">
+              <p className="big" style={{ marginBottom: 12 }}>
+                {entry.holds.length === 1 ? 'Your hold' : `Your ${entry.holds.length} holds`}
+              </p>
+              <HoldLanterns times={entry.holds.map(mmss)} label={entry.holds.map(mmss).join(', ')} />
+            </div>
+          )}
           <div className="patch mar grow">
             {entry.practice === 'best' && <p>{!countsAsBest(entry) ? 'It stopped within 20 seconds, so it doesn’t change your tables.' : inUse ? 'Your tables use this test until you do a new one, or for 60 days.' : 'A newer test took over, or this one is over 60 days old.'}</p>}
             {entry.practice === 'power' && <p>These holds don’t count toward your best hold.</p>}
           </div>
         </div>
         <div className="cta">
-          <button className="cbtn brick str" onClick={() => setAsking(true)}>
+          <button className="cbtn brick" onClick={() => setAsking(true)}>
             Delete this session
           </button>
         </div>
@@ -187,7 +197,7 @@ export function LogDetail({ entry, inUse, now }: { entry: LogEntry; inUse: boole
           <button className="go" onClick={() => void deleteSession(entry.id).then(back)}>
             Delete
           </button>
-          <button className="cbtn brick str" onClick={() => setAsking(false)}>
+          <button className="cbtn brick" onClick={() => setAsking(false)}>
             Keep it
           </button>
         </Sheet>
@@ -200,7 +210,7 @@ export const Missing = () => (
   <div className="scr">
     <Header title="Not here" back={() => go('log')} />
     <div className="bd">
-      <div className="patch mar chk grow mid">
+      <div className="patch mar grow mid">
         <p className="big">That session isn’t in the log any more.</p>
       </div>
     </div>

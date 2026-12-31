@@ -56,7 +56,7 @@ export const DEFAULTS: Settings = {
   guide: 'auto',
   color: 'auto',
   cap: 30,
-  minutes: { box: 5, p478: 3, long: 5, sit: 10 },
+  minutes: { box: 5, p478: 3, long: 3, sit: 10 },
   bell: 5,
   own: { name: '', steps: [4, 4, 8, 0], rounds: 12, saved: false },
 };

@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 
 /**
@@ -8,7 +7,6 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 export function UpdateToast({ hidden }: { hidden: boolean }) {
   const {
     needRefresh: [fresh, setFresh],
-    offlineReady: [ready, setReady],
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, reg) {
@@ -18,22 +16,13 @@ export function UpdateToast({ hidden }: { hidden: boolean }) {
       });
     },
   });
-  useEffect(() => {
-    if (!ready) return;
-    const t = setTimeout(() => setReady(false), 4000);
-    return () => clearTimeout(t);
-  }, [ready, setReady]);
 
-  if (hidden || (!fresh && !ready)) return null;
+  if (hidden || !fresh) return null;
   return (
     <div className="toast patch cloth" role="status">
-      <span>{fresh ? 'New version ready.' : 'Ready to work offline.'}</span>
-      {fresh && (
-        <>
-          <button onClick={() => void updateServiceWorker(true)}>Reload</button>
-          <button onClick={() => setFresh(false)}>Later</button>
-        </>
-      )}
+      <span>New version ready.</span>
+      <button onClick={() => void updateServiceWorker(true)}>Reload</button>
+      <button onClick={() => setFresh(false)}>Later</button>
     </div>
   );
 }

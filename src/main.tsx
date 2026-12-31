@@ -28,9 +28,9 @@ open().then(
       <div className="scr">
         <Header title="Can’t open storage" />
         <div className="bd">
-          <div className="patch mar chk grow mid" style={{ gap: 14 }}>
+          <div className="patch mar grow mid" style={{ gap: 14 }}>
             <p>Private browsing blocks it. Open the app in a normal window or from your Home Screen.</p>
-            <button className="cbtn saf hemp" onClick={() => location.reload()}>
+            <button className="cbtn saf" onClick={() => location.reload()}>
               Try again
             </button>
           </div>

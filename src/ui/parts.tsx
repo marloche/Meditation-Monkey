@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { go, href } from '../router';
-import { head, headerArt, lantern, type Mood } from './art';
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { beads } from '../logic/monk';
+import { go } from '../router';
+import { head, headerArt, lantern, monkArt, type Mood } from './art';
 
 /** Raw drawing code from art.ts. Never pass typed text here. */
 export const raw = (svg: string) => ({ dangerouslySetInnerHTML: { __html: svg } });
@@ -23,7 +24,6 @@ export function Disp({ text }: { text: string }) {
 }
 
 const ICONS = {
-  practice: '<path d="M12 4a3 3 0 1 1 0 6a3 3 0 0 1 0-6zM5 20c0-2 3-2.5 5-3v-3.5a2 2 0 0 1 4 0V17c2 .5 5 1 5 3z"/>',
   log: '<path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/>',
   settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -52,28 +52,75 @@ export function Header({ title, back, mood = 'awake', tall }: { title: string; b
   );
 }
 
-export function Tabs({ on }: { on: 'practice' | 'log' | 'settings' }) {
-  const tabs = [
-    ['practice', 'Practice', href()],
-    ['log', 'Log', href('log')],
-    ['settings', 'Settings', href('settings')],
-  ] as const;
+const HAIR = 106; // heights in the 375 x 812 drawing
+const CHIN = 322;
+const BEADS_END = 366;
+
+/** Moves the monk up, and shrinks him if that isn't enough, so long texts never cover his face, beads or sash. */
+function makeRoom(svg: SVGSVGElement, corner: HTMLElement, words: HTMLElement, panel: boolean) {
+  const { width, height } = svg.parentElement!.getBoundingClientRect();
+  const scale = Math.min(width / 375, height / 812);
+  const y = (at: number) => height - (812 - at) * scale;
+  let low = CHIN;
+  let limit = words.offsetTop;
+  const title = words.querySelector('h1');
+  if (!panel && title) {
+    const text = document.createRange();
+    text.selectNodeContents(title);
+    const first = text.getClientRects();
+    const right = Math.max(...Array.from(first, (r) => r.right)) - svg.parentElement!.getBoundingClientRect().left;
+    limit = first[0] ? title.offsetTop + words.offsetTop : limit;
+    // The sash falls to the right, so a wide title needs more room.
+    low = Math.max(BEADS_END, 304 + ((right - width / 2) / scale + 187.5 - 36) * 0.33 + 4);
+  }
+  const top = corner.offsetTop + 2;
+  let k = 1;
+  let up = Math.max(0, y(low) - limit);
+  if (up > 0 && y(HAIR) - up < top) {
+    k = Math.max(0.4, (limit - top) / ((low - HAIR) * scale));
+    up = 0;
+  }
+  // Scaling keeps the low point where the words begin.
+  svg.style.transform = k < 1 ? `translateY(${limit - y(low) * k}px) scale(${k})` : up ? `translateY(${-up}px)` : '';
+}
+
+/** The big monk, with words and buttons on his robe. `panel` puts them on dark red cloth, for holds. */
+export function MonkPage(p: { mood?: Mood; days: number; lit?: boolean | null; corner?: ReactNode; panel?: boolean; hidden?: boolean; children: ReactNode }) {
+  const { mood = 'awake', days, lit = null } = p;
+  const art = useMemo(() => monkArt(mood, beads(days), lit), [mood, days, lit]);
+  const svg = useRef<SVGSVGElement>(null);
+  const corner = useRef<HTMLDivElement>(null);
+  const words = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const fit = () => makeRoom(svg.current!, corner.current!, words.current!, !!p.panel);
+    fit();
+    void document.fonts?.ready.then(() => svg.current && fit());
+    const watch = new ResizeObserver(fit);
+    watch.observe(words.current!);
+    watch.observe(corner.current!.parentElement!);
+    return () => watch.disconnect();
+  }, [p.panel]);
   return (
-    <nav className="tabs">
-      {tabs.map(([key, name, to]) => (
-        <a key={key} href={to} aria-current={on === key ? 'page' : undefined}>
-          <Icon name={key} />
-          {name}
-        </a>
-      ))}
-    </nav>
+    <div className="scr monk" inert={p.hidden}>
+      <svg ref={svg} className="monk-art" viewBox="0 0 375 812" preserveAspectRatio="xMidYMax meet" aria-hidden="true" {...raw(art)} />
+      <div className="corner" ref={corner}>
+        {p.corner}
+      </div>
+      <main className={p.panel ? 'panel' : 'ask'} ref={words}>
+        {p.children}
+      </main>
+    </div>
   );
 }
 
-export const Remind = () => (
-  <div className="patch brick str">
-    <p className="big">Sit or lie down. Never in or near water, never while driving.</p>
-  </div>
+export const Remind = () => <p className="safe">Sit or lie down. Never in or near water, never while driving.</p>;
+
+/** The lantern button. `under` says what it starts. */
+export const Go = ({ label, under, onClick, off }: { label: string; under?: string; onClick: () => void; off?: boolean }) => (
+  <button className="go" onClick={onClick} disabled={off}>
+    {label}
+    {under && <span>{under}</span>}
+  </button>
 );
 
 export function Cta(p: { label: string; onClick: () => void; off?: boolean; note?: string; second?: [string, () => void] }) {
@@ -134,12 +181,13 @@ export function Segments<T extends string>({ label, value, options, onChange }: 
   );
 }
 
-export function Sheet({ title, children }: { title: string; children: ReactNode }) {
+/** With `onClose`, a tap beside the sheet closes it too. */
+export function Sheet({ title, onClose, children }: { title: string; onClose?: () => void; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => box.current?.focus(), []);
   return (
-    <div className="sheetwrap">
-      <div className="sheet patch mar chk" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box} style={{ outline: 0 }}>
+    <div className="sheetwrap" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box} style={{ outline: 0 }}>
         <h2 className="disp">
           <Disp text={title} />
         </h2>
@@ -149,20 +197,21 @@ export function Sheet({ title, children }: { title: string; children: ReactNode 
   );
 }
 
-/** Lanterns with a time under each, for finished holds. */
-export function HoldLanterns({ holds, label }: { holds: string[]; label: string }) {
-  const [svg] = useState(() => {
-    const rows = Math.ceil(holds.length / 4);
-    const art = holds
-      .map((t, i) => {
-        const x = 44 + (i % 4) * 84;
-        const y = Math.floor(i / 4) * 112;
-        return `${lantern(x, y + 4, 54, 56, 5, true, 6, 1.3)}<text x="${x}" y="${y + 94}" text-anchor="middle" font-size="18" font-weight="700" fill="currentColor">${t}</text>`;
-      })
-      .join('');
-    return { h: rows * 112 - 8, art };
-  });
-  return <svg width="100%" viewBox={`0 0 339 ${svg.h}`} role="img" aria-label={label} style={{ display: 'block', maxWidth: 380 }} {...raw(svg.art)} />;
+/** Lanterns with a time under each, eight in a row. */
+export function HoldLanterns({ times, lit = true, label }: { times: string[]; lit?: boolean; label: string }) {
+  const art = useMemo(
+    () =>
+      times
+        .map((t, i) => {
+          const x = 21 + (i % 8) * 41.3;
+          const y = Math.floor(i / 8) * 64;
+          return `${lantern(x, y + 1, 29, 31, 4, lit, 4, 1.1)}${t ? `<text x="${x}" y="${y + 57}" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">${t}</text>` : ''}`;
+        })
+        .join(''),
+    [times, lit],
+  );
+  const rows = Math.ceil(times.length / 8);
+  return <svg width="100%" viewBox={`0 0 331 ${rows * 64 - (times[0] ? 0 : 23)}`} role="img" aria-label={label} style={{ display: 'block', maxWidth: 380 }} {...raw(art)} />;
 }
 
 export const home = () => go();

@@ -120,7 +120,7 @@ export function Player({ moving }: { moving: boolean }) {
           >
             {s.dropped !== null && practice === 'best' ? 'Start again' : 'Carry on'}
           </button>
-          <button className="cbtn brick str" onClick={() => live.dispatch('end')}>
+          <button className="cbtn brick" onClick={() => live.dispatch('end')}>
             End session
           </button>
         </Sheet>

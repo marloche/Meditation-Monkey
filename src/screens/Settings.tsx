@@ -4,7 +4,7 @@ import { changeSettings, exportBackup, markBackedUp, restoreBackup, type State }
 import { readBackup, type Backup } from '../logic/backup';
 import { shortDate } from '../logic/format';
 import { go } from '../router';
-import { bump, Header, Segments, Sheet, Stepper, Switch, Tabs } from '../ui/parts';
+import { bump, Header, home, Segments, Sheet, Stepper, Switch } from '../ui/parts';
 
 const count = (n: number) => `${n} session${n === 1 ? '' : 's'}`;
 
@@ -57,9 +57,9 @@ export function Settings({ state, sessions, now }: { state: State; sessions: num
   return (
     <>
       <div className="scr" inert={sheet !== null}>
-        <Header title="Settings" />
+        <Header title="Settings" back={home} />
         <main className="bd">
-          <div className="patch saf hemp row" style={{ paddingBlock: 9 }}>
+          <div className="patch saf row" style={{ paddingBlock: 9 }}>
             <p className="big">Sounds</p>
             <Switch
               on={s.sound}
@@ -73,15 +73,19 @@ export function Settings({ state, sessions, now }: { state: State; sessions: num
               }}
             />
           </div>
-          <div className="patch och str">
+          <div className="patch och">
             <p className="big">Breathing guide</p>
             <Segments label="Breathing guide" value={s.guide} onChange={(guide) => void changeSettings({ guide })} options={[['auto', 'Like phone'], ['on', 'Moving'], ['off', 'Still']]} />
           </div>
-          <div className="patch saf dots">
+          <div className="patch saf">
             <p className="big">Colors</p>
             <Segments label="Colors" value={s.color} onChange={(color) => void changeSettings({ color })} options={[['auto', 'Like phone'], ['dark', 'Dark'], ['light', 'Light']]} />
           </div>
-          <div className="patch brick chk row" style={{ paddingBlock: 10 }}>
+          <div className="patch och row" style={{ paddingBlock: 10 }}>
+            <p className="big">Bell in a silent sit</p>
+            <Stepper label="Minutes between bells" text={`${s.bell} min`} next={(d) => bump(s.bell, d, 1, 30, 5)} onChange={(bell) => void changeSettings({ bell })} />
+          </div>
+          <div className="patch brick row" style={{ paddingBlock: 10 }}>
             <p className="big">
               Power round holds
               <br />
@@ -89,7 +93,7 @@ export function Settings({ state, sessions, now }: { state: State; sessions: num
             </p>
             <Stepper label="Power round holds, seconds" text={`${s.cap} s`} next={(d) => bump(s.cap, d, 10, 60, 5)} onChange={(cap) => void changeSettings({ cap })} />
           </div>
-          <div className="patch mar hemp">
+          <div className="patch mar">
             <p className="big">Backup</p>
             <p className="sub" style={{ marginBottom: 10 }}>
               {lastBackup ? `Last saved ${shortDate(lastBackup, now)}.` : 'Not saved yet.'} It’s a file you keep.
@@ -113,14 +117,13 @@ export function Settings({ state, sessions, now }: { state: State; sessions: num
               }}
             />
           </div>
-          <button className="patch mar chk grow" style={{ textAlign: 'left', minHeight: 64 }} onClick={() => go('safety')}>
+          <button className="patch mar grow" style={{ textAlign: 'left', minHeight: 64 }} onClick={() => go('safety')}>
             <b className="big">Read the safety page again</b>
             <span className="sub" style={{ display: 'block' }}>
               App version {__BUILD__}
             </span>
           </button>
         </main>
-        <Tabs on="settings" />
       </div>
       {sheet === 'bad' && (
         <Sheet title="That backup didn’t open">
@@ -138,7 +141,7 @@ export function Settings({ state, sessions, now }: { state: State; sessions: num
           <button className="go" onClick={() => void replace(sheet)}>
             Replace
           </button>
-          <button className="cbtn brick str" onClick={() => setSheet(null)}>
+          <button className="cbtn brick" onClick={() => setSheet(null)}>
             Keep what’s here
           </button>
         </Sheet>

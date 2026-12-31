@@ -2,6 +2,8 @@
 
 A breathwork, breath-hold and meditation app for one person, on an iPhone's Home Screen. Sound leads each session, so it works with closed eyes. A monkey monk breathes along on screen.
 
+Home makes one suggestion that starts in one tap. He picks it from the time of day and what was last done at that hour, and he only ever suggests calm practices. Holds wait on their own button, and everything else is under "Something else". Each day with any practice lights one bead on his string. Length and holds make no difference, and a lit bead never goes dark.
+
 It works offline and keeps everything on the device: no accounts, no analytics, no server.
 
 **Live:** https://marloche.github.io/Meditation-Monkey/
@@ -20,6 +22,7 @@ Rules built into the code, each with a test:
 - O2 tables stop at 80% of the best hold.
 - In a custom pattern, both holds together stop at half of the best hold (20 s without a recent test).
 - A best-hold test that stops within 20 s changes nothing.
+- The suggestion on Home is never a hold.
 
 ## Commands
 
@@ -39,6 +42,7 @@ Every push to `main` runs the tests, builds, and deploys to GitHub Pages (`.gith
 ```
 src/
   logic/    rules, tables, backup file, chart axis   no React, all plain functions
+            monk.ts     what he suggests and says, and the beads
   engine/   plan.ts     a practice -> a list of timed steps
             session.ts  the clock: ticks, taps, pausing, leaving
   audio/    cues.ts     which sound plays when
