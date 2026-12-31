@@ -11,6 +11,7 @@ const LOG: LogEntry[] = [
   { id: 'a', practice: 'best', at: 1000, secs: 300, hold: 120, urge: 70 },
   { id: 'b', practice: 'co2', at: 2000, secs: 1185, holds: [60, 60, 48] },
   { id: 'c', practice: 'own', at: 3000, secs: 190, name: 'Evening' },
+  { id: 'd', practice: 'deep', at: 4000, secs: 900 },
 ];
 
 beforeEach(async () => {

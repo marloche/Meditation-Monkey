@@ -1,12 +1,17 @@
 import type { Pattern } from './logic/rules';
 
-export const PRACTICES = ['box', 'p478', 'long', 'sit', 'best', 'co2', 'o2', 'power', 'own'] as const;
+export const PRACTICES = ['box', 'p478', 'long', 'hum', 'spiral', 'deep', 'sit', 'best', 'co2', 'o2', 'power', 'own'] as const;
 export type Practice = (typeof PRACTICES)[number];
+/** What can be started. The log and backups know more names, so they stay readable when a practice comes or goes. */
+export type Offered = Exclude<Practice, 'hum' | 'spiral' | 'deep'>;
 
 export const NAMES: Record<Practice, string> = {
   box: 'Box breathing',
   p478: '4-7-8',
   long: 'Long exhale',
+  hum: 'Humming breath',
+  spiral: 'Slow spiral',
+  deep: 'Deep sit',
   sit: 'Silent sit',
   best: 'Best hold',
   co2: 'CO₂ table',

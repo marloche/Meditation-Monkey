@@ -5,7 +5,7 @@ import { time } from '../logic/format';
 import { fitPattern, holdOpen, holdOpensAt, isLongHold } from '../logic/rules';
 import { live } from '../player/live';
 import { go } from '../router';
-import { NAMES, type CalmTimed, type Practice } from '../types';
+import { NAMES, type CalmTimed, type Offered } from '../types';
 import { Header, home, Sheet } from '../ui/parts';
 
 const CALM: [CalmTimed, string, string][] = [
@@ -14,7 +14,7 @@ const CALM: [CalmTimed, string, string][] = [
   ['p478', 'Before bed', '4-7-8'],
   ['sit', 'Just sit', 'Quiet, with bells'],
 ];
-const HOLDS: [Practice, string, string][] = [
+const HOLDS: [Offered, string, string][] = [
   ['co2', NAMES.co2, 'Same hold, shorter rests'],
   ['o2', NAMES.o2, 'Longer holds, with someone there'],
   ['best', 'Best-hold test', 'Two taps, sets your tables'],
@@ -30,7 +30,7 @@ export function More({ state, best, now }: { state: State; best: number | null; 
   const open = holdOpen(lastHold, now);
   const today = lastHold !== null && new Date(lastHold).toDateString() === new Date(now).toDateString();
   const own = { ...settings.own, steps: fitPattern(settings.own.steps, best) };
-  const begin = (p: Practice) => live.begin(buildPlan(p, { ...settings, own }, best));
+  const begin = (p: Offered) => live.begin(buildPlan(p, { ...settings, own }, best));
   const pattern = own.steps.map((n, i) => (n ? `${WORDS[i]} ${n}` : '')).filter(Boolean).join(', ');
 
   return (

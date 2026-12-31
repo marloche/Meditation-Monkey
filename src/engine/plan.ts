@@ -1,6 +1,6 @@
 // Turns a practice into the list of steps the player walks through.
 import { co2Table, isLongHold, o2Table, type Pattern, type Round } from '../logic/rules';
-import type { Practice, Settings } from '../types';
+import type { Offered, Practice, Settings } from '../types';
 
 export type Kind = 'ready' | 'ease' | 'rest' | 'in' | 'full' | 'out' | 'empty' | 'fast' | 'sit' | 'best' | 'recover';
 
@@ -62,7 +62,7 @@ function finish(practice: Practice, steps: Step[], rounds: number, holds: boolea
   return { practice, steps, rounds, holds, minutes: Math.max(1, Math.round(totalSeconds(steps) / 60)), ...(name ? { name } : {}) };
 }
 
-export function buildPlan(practice: Practice, settings: Settings, best: number | null): Plan {
+export function buildPlan(practice: Offered, settings: Settings, best: number | null): Plan {
   if (practice === 'co2' || practice === 'o2') {
     if (best === null) throw new Error('Tables need a best hold');
     const rows = practice === 'co2' ? co2Table(best) : o2Table(best);
