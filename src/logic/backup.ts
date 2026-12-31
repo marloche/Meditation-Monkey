@@ -1,4 +1,4 @@
-import { DEFAULTS, PRACTICES, type LogEntry, type Settings } from '../types';
+import { DEFAULTS, HUMS, PRACTICES, type LogEntry, type Settings } from '../types';
 import { patternOk, type Pattern } from './rules';
 
 export const APP = 'meditation-monkey';
@@ -63,6 +63,7 @@ export function readSettings(v: unknown): Settings {
       deep: int(m.deep, 1, 60, DEFAULTS.minutes.deep),
     },
     bell: int(s.bell, 1, 60, DEFAULTS.bell),
+    hum: pick(s.hum, HUMS.map(([hz]) => hz), DEFAULTS.hum),
     own: goodPattern
       ? { name: typeof own.name === 'string' ? own.name.slice(0, 40) : '', steps: [...p] as unknown as Pattern, rounds: int(own.rounds, 1, 60, 12), saved: own.saved === true }
       : DEFAULTS.own,

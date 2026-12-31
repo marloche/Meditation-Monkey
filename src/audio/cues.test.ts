@@ -51,6 +51,11 @@ it('humming has its own sound on the way out', () => {
   expect(listen('hum').slice(0, 4)).toEqual([[0, 'ready'], [5, 'in'], [9, 'hum'], [17, 'in']]);
 });
 
+it('the hum plays the tone I picked, low unless I change it', () => {
+  const tone = (s: typeof DEFAULTS) => cuesFor(buildPlan('hum', s, null).steps.find((x) => x.kind === 'hum')!)[0].hz;
+  expect([tone(DEFAULTS), tone({ ...DEFAULTS, hum: 136.1 })]).toEqual([108, 136.1]);
+});
+
 it('a bowl marks both places where the spiral slows down', () => {
   const spiral = listen('spiral');
   expect(spiral.filter((c) => c[1] === 'ready').map((c) => c[0])).toEqual([0, 35, 83]);

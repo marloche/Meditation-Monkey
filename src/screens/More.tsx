@@ -5,7 +5,8 @@ import { time } from '../logic/format';
 import { fitPattern, holdOpen, holdOpensAt, isLongHold } from '../logic/rules';
 import { live } from '../player/live';
 import { go } from '../router';
-import type { CalmTimed } from '../types';
+import { sounds } from '../audio/sounds';
+import { HUMS, type CalmTimed, type Hum } from '../types';
 import { Header, home, Icon, Sheet } from '../ui/parts';
 
 const CALM: [CalmTimed, string, string][] = [
@@ -17,12 +18,24 @@ const CALM: [CalmTimed, string, string][] = [
   ['deep', 'Go deep', 'Breathe, then just watch'],
 ];
 const LENGTHS = [1, 3, 5, 10, 15, 20, 30, 60];
+
+/** Saves the tone and plays a little of it. */
+function tryHum(hum: Hum) {
+  void changeSettings({ hum });
+  sounds.unlock();
+  sounds.hush();
+  setTimeout(() => sounds.play('hum', Date.now(), 3, 1, hum), 120);
+}
 const WORDS = ['In', 'hold', 'out', 'hold'];
 
 /** Everything, in plain words. A tap on a calm practice starts it. The holds have their own page behind one row. */
 export function More({ state, best, now }: { state: State; best: number | null; now: number }) {
   const { settings, lastHold } = state;
   const [picking, setPicking] = useState<CalmTimed | null>(null);
+  const close = () => {
+    sounds.hush();
+    setPicking(null);
+  };
   const open = holdOpen(lastHold, now);
   const today = lastHold !== null && new Date(lastHold).toDateString() === new Date(now).toDateString();
   const own = { ...settings.own, steps: fitPattern(settings.own.steps, best) };
@@ -69,7 +82,7 @@ export function More({ state, best, now }: { state: State; best: number | null; 
         </main>
       </div>
       {picking && (
-        <Sheet title="How long?" onClose={() => setPicking(null)}>
+        <Sheet title="How long?" onClose={close}>
           <div className="lengths">
             {LENGTHS.map((n) => (
               <button
@@ -78,13 +91,27 @@ export function More({ state, best, now }: { state: State; best: number | null; 
                 aria-pressed={settings.minutes[picking] === n}
                 onClick={() => {
                   void changeSettings({ minutes: { ...settings.minutes, [picking]: n } });
-                  setPicking(null);
+                  close();
                 }}
               >
                 {n} min
               </button>
             ))}
           </div>
+          {picking === 'hum' && (
+            <>
+              <h2 className="disp">Which hum?</h2>
+              <p>Tap one to hear it.</p>
+              <div className="lengths">
+                {HUMS.map(([hz, name, from]) => (
+                  <button key={hz} className="cbtn hum" aria-pressed={settings.hum === hz} onClick={() => tryHum(hz)}>
+                    {name}
+                    <small>{from}</small>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </Sheet>
       )}
     </>

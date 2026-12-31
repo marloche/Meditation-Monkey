@@ -79,6 +79,10 @@ it('settings saved before the new practices keep their values and get the new le
   expect(readSettings(old)).toMatchObject({ cap: 45, minutes: { box: 10, long: 5, hum: 3, spiral: 3, deep: 15 } });
 });
 
+it('a hum tone that is not on the list falls back to the low one', () => {
+  expect([readSettings({ hum: 174 }).hum, readSettings({ hum: 9000 }).hum, readSettings({}).hum]).toEqual([174, 108, 108]);
+});
+
 it('power round holds can never be set over 60 s', () => {
   expect(readSettings({ cap: 60 }).cap).toBe(60);
   expect(readSettings({ cap: 61 }).cap).toBe(30);

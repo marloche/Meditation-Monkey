@@ -86,7 +86,7 @@ function drone(ctx: Ctx, to: AudioNode, t: number, len: number, freq: number): V
   depth.gain.value = 0.14;
   flutter.connect(depth).connect(buzz.gain);
   low.connect(buzz).connect(g).connect(v.out);
-  const tones = ([[1, 'triangle', 0.9], [1.004, 'sawtooth', 0.5], [2, 'sine', 0.7], [3.003, 'sine', 0.45], [4, 'sine', 0.3]] as const).map(([ratio, type, level]) => {
+  const tones = ([[1, 'triangle', 0.9], [1.004, 'sawtooth', 0.5], [2, 'sine', 0.7], [3.003, 'sine', 0.45], [4, 'sine', 0.3], [5, 'sine', 0.2]] as const).map(([ratio, type, level]) => {
     const osc = ctx.createOscillator();
     const mix = ctx.createGain();
     osc.type = type;
@@ -130,14 +130,14 @@ function whoosh(ctx: Ctx, to: AudioNode, t: number, len: number, from: number, d
 }
 
 /** Builds one sound at audio time `t`. Exported so a test page can render it offline. */
-export function build(ctx: Ctx, to: AudioNode, sound: Sound, t: number, len = 4): Voice[] {
+export function build(ctx: Ctx, to: AudioNode, sound: Sound, t: number, len = 4, hz = 108): Voice[] {
   switch (sound) {
     case 'in':
       return [glide(ctx, to, t, len, 294, 440)];
     case 'out':
       return [glide(ctx, to, t, len, 440, 294)];
     case 'hum':
-      return [drone(ctx, to, t, len, 147)];
+      return [drone(ctx, to, t, len, hz)];
     case 'full':
       return [bowl(ctx, to, t, 587, 0.2, 2.6)];
     case 'empty':
@@ -192,13 +192,13 @@ export class Sounds {
   }
 
   /** False until audio is running, so the caller can try the same sound again. */
-  play(sound: Sound, when = Date.now(), len?: number, vol = 1): boolean {
+  play(sound: Sound, when = Date.now(), len?: number, vol = 1, hz?: number): boolean {
     if (this.muted) return true;
     if (!this.ctx || !this.master || this.ctx.state !== 'running') return false;
     const now = this.ctx.currentTime;
     const t = Math.max(now, now + (when - Date.now()) / 1000);
     this.voices = this.voices.filter((v) => v.end > now);
-    const made = build(this.ctx, this.master, sound, t, len);
+    const made = build(this.ctx, this.master, sound, t, len, hz);
     for (const v of made) v.out.gain.value = vol;
     this.voices.push(...made);
     return true;

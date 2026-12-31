@@ -12,6 +12,8 @@ export interface Cue {
   len?: number;
   /** Loudness, 0 to 1. */
   vol?: number;
+  /** Tone of a hum. */
+  hz?: number;
 }
 
 export function cuesFor(step: Step, last = false): Cue[] {
@@ -32,7 +34,7 @@ export function cuesFor(step: Step, last = false): Cue[] {
     case 'in':
     case 'out':
     case 'hum':
-      cues.push({ at: 0, sound: step.kind, len: sec, ...(step.vol === undefined ? {} : { vol: step.vol }) });
+      cues.push({ at: 0, sound: step.kind, len: sec, ...(step.vol === undefined ? {} : { vol: step.vol }), ...(step.hz ? { hz: step.hz } : {}) });
       if (step.slower) cues.push({ at: 0, sound: 'ready' });
       break;
     case 'full':

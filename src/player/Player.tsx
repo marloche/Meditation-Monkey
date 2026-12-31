@@ -30,7 +30,7 @@ export function Player({ moving }: { moving: boolean }) {
       const now = live.get();
       if (!now) return;
       const t = Date.now();
-      for (const c of dueCues(now, t, LOOKAHEAD_MS, played)) if (sounds.play(c.sound, c.when, c.len, c.vol)) played.add(c.key);
+      for (const c of dueCues(now, t, LOOKAHEAD_MS, played)) if (sounds.play(c.sound, c.when, c.len, c.vol, c.hz)) played.add(c.key);
     };
     const paint = () => {
       const now = live.get();

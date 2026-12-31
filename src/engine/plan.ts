@@ -18,6 +18,8 @@ export interface Step {
   bell?: number;
   /** Loudness of the breath sound, 0 to 1. Left out means full. */
   vol?: number;
+  /** Tone of a hum. */
+  hz?: number;
   /** The breaths get longer from here, so a soft bowl says so. */
   slower?: boolean;
 }
@@ -139,7 +141,7 @@ export function buildPlan(practice: Offered, settings: Settings, best: number | 
   const p = CALM[practice];
   const rounds = Math.max(1, Math.round((minutes * 60) / sum(p)));
   const steps = Array.from({ length: rounds }, (_, i) => patternSteps(p, i + 1)).flat();
-  return calm(practice === 'hum' ? steps.map((s) => (s.kind === 'out' ? { ...s, kind: 'hum' } : s)) : steps);
+  return calm(practice === 'hum' ? steps.map((s) => (s.kind === 'out' ? { ...s, kind: 'hum', hz: settings.hum } : s)) : steps);
 }
 
 /** Minutes shown on Home and before starting. A best-hold test counts as a 2 minute hold. */

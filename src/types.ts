@@ -44,6 +44,15 @@ export interface OwnPattern {
   saved: boolean;
 }
 
+/** Tones to hum along with, in Hz. "From" means octaves down from the famous number, low enough to hum. No claims about what they do. */
+export const HUMS = [
+  [108, 'Low', '108 Hz, from 432'],
+  [136.1, 'Om', '136 Hz'],
+  [174, 'Solfeggio', '174 Hz'],
+  [264, 'High', '264 Hz, from 528'],
+] as const;
+export type Hum = (typeof HUMS)[number][0];
+
 export interface Settings {
   sound: boolean;
   guide: 'auto' | 'on' | 'off';
@@ -53,6 +62,8 @@ export interface Settings {
   minutes: Record<CalmTimed, number>;
   /** Minutes between bells in a deep sit. */
   bell: number;
+  /** The tone of the humming breath, in Hz. */
+  hum: Hum;
   own: OwnPattern;
 }
 
@@ -63,5 +74,6 @@ export const DEFAULTS: Settings = {
   cap: 30,
   minutes: { box: 5, p478: 3, long: 3, hum: 3, spiral: 3, deep: 15 },
   bell: 5,
+  hum: 108,
   own: { name: '', steps: [4, 4, 8, 0], rounds: 12, saved: false },
 };
